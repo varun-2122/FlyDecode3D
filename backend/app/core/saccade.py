@@ -79,16 +79,18 @@ def compute_heading_vectors(
     velocity: ArrayLike,
     *,
     active_mask: ArrayLike | None = None,
-    min_speed: float = 1e-3,
+    min_speed: float | None = None,
     smooth_window: int = 5,
 ) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
     """Compute unit 3D velocity heading vectors with stationary gating.
 
     Samples that are inactive or slower than `min_speed` yield `[0, 0, 0]`
     headings and `valid_mask=False` so stationary noise does not produce fake turns.
+    When `min_speed` is None, uses `max(1e-3, 0.15 * median_active_speed)` so
+    low-SNR takeoff/landing ramp edges are gated out automatically.
     """
     v = validate_velocity(velocity)
-    if not np.isfinite(min_speed) or min_speed < 0:
+    if min_speed is not None and (not np.isfinite(min_speed) or min_speed < 0):
         raise ValueError("min_speed must be a finite non-negative number.")
     window = _validate_smooth_window(smooth_window)
     mask = _validate_active_mask(active_mask, v.shape[0])
@@ -102,7 +104,13 @@ def compute_heading_vectors(
         v_work = uniform_filter1d(v_work, size=window, axis=0, mode="nearest")
 
     speeds = np.linalg.norm(v_work, axis=1)
-    valid = speeds >= float(min_speed)
+    if min_speed is None:
+        ref = speeds[mask] if mask is not None else speeds[speeds > 1e-6]
+        eff_min_speed = max(1e-3, 0.15 * float(np.median(ref))) if ref.size > 0 else 1e-3
+    else:
+        eff_min_speed = float(min_speed)
+
+    valid = speeds >= eff_min_speed
     if mask is not None:
         valid &= mask
 
@@ -116,7 +124,7 @@ def compute_heading_change_rate(
     velocity: ArrayLike,
     *,
     active_mask: ArrayLike | None = None,
-    min_speed: float = 1e-3,
+    min_speed: float | None = None,
     smooth_window: int = 5,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.bool_]]:
     """Compute 3D angular heading change rate (rad/s) from consecutive samples."""
@@ -173,12 +181,16 @@ def detect_saccades(
     *,
     active_mask: ArrayLike | None = None,
     threshold: float = 3.0,
-    min_speed: float = 1e-3,
+    min_speed: float | None = None,
     smooth_window: int = 5,
     min_separation: float = 0.05,
-    min_turn_angle: float = 0.0,
+    min_turn_angle: float = 0.15,
 ) -> SaccadeResult:
-    """Detect rapid 3D body-turn saccades above angular rate `threshold` (rad/s)."""
+    """Detect rapid 3D body-turn saccades above angular rate `threshold` (rad/s).
+
+    Defaults to `min_turn_angle=0.15` rad (~8.6 deg) so brief sensor-noise
+    wobbles with high instantaneous derivative are not flagged as body turns.
+    """
     timestamps, v = validate_trajectory_inputs(t, velocity)
 
     if not np.isfinite(threshold) or threshold <= 0.0:

@@ -80,6 +80,61 @@ def smooth_speed(speed: ArrayLike, window: int = 5) -> NDArray[np.float64]:
     return uniform_filter1d(s, size=int(window), mode="nearest")
 
 
+def _otsu_lower_cluster(
+    values: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], float] | None:
+    """Compute exact 1D Otsu split returning (lower_cluster, eta_squared)."""
+    n = values.shape[0]
+    if n < 10:
+        return None
+    total_var = float(np.var(values))
+    if total_var <= 0.0:
+        return None
+
+    sorted_vals = np.sort(values)
+    distinct_mask = np.diff(sorted_vals) > 0.0
+    if not np.any(distinct_mask):
+        return None
+
+    prefix_sum = np.cumsum(sorted_vals)
+    total_sum = prefix_sum[-1]
+
+    k = np.flatnonzero(distinct_mask) + 1
+    w0 = k / n
+    w1 = 1.0 - w0
+    mean0 = prefix_sum[k - 1] / k
+    mean1 = (total_sum - prefix_sum[k - 1]) / (n - k)
+
+    between_var = w0 * w1 * (mean1 - mean0) ** 2
+    best_idx = int(np.argmax(between_var))
+    eta_sq = float(between_var[best_idx]) / total_var
+
+    split_count = int(k[best_idx])
+    threshold = 0.5 * (float(sorted_vals[split_count - 1]) + float(sorted_vals[split_count]))
+    return values[values <= threshold], eta_sq
+
+
+def _estimate_baseline_samples(speed: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Isolate stationary baseline samples when flight bouts make the distribution multimodal.
+
+    For unimodal speed noise, between-class variance ratio stays below ~0.65 so
+    all samples are kept. For bimodal pause+flight data (even when flight >50% of
+    the recording), isolating the lower mode keeps median and MAD anchored to
+    the stationary noise floor.
+    """
+    min_samples = max(10, int(0.05 * speed.shape[0]))
+    baseline = speed
+    for _ in range(3):
+        split = _otsu_lower_cluster(baseline)
+        if split is None:
+            break
+        lower, eta_sq = split
+        if eta_sq < 0.78 or lower.shape[0] < min_samples:
+            break
+        baseline = lower
+    return baseline
+
+
 def compute_adaptive_thresholds(
     speed: ArrayLike,
     *,
@@ -87,10 +142,11 @@ def compute_adaptive_thresholds(
     k_low: float = 1.5,
     min_threshold: float = 1e-6,
 ) -> AdaptiveThresholds:
-    """Compute adaptive hysteresis thresholds: theta = median(s) + k * MAD(s).
+    """Compute adaptive hysteresis thresholds: theta = median(s_base) + k * MAD(s_base).
 
     Uses normal-consistent MAD (`scipy.stats.median_abs_deviation(..., scale="normal")`)
-    so `k` corresponds to robust standard deviations above the median baseline.
+    on the stationary baseline so `k` corresponds to robust standard deviations
+    above the stationary noise floor even when flight occupies >50% of samples.
     """
     s = _validate_speed_1d(speed)
 
@@ -101,8 +157,9 @@ def compute_adaptive_thresholds(
     if k_low > k_high:
         raise ValueError("k_low must be less than or equal to k_high.")
 
-    med = float(np.median(s))
-    mad = float(median_abs_deviation(s, scale="normal"))
+    baseline = _estimate_baseline_samples(s)
+    med = float(np.median(baseline))
+    mad = float(median_abs_deviation(baseline, scale="normal"))
 
     theta_high = max(med + float(k_high) * mad, float(min_threshold))
     theta_low = max(med + float(k_low) * mad, float(min_threshold))

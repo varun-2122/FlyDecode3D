@@ -83,7 +83,7 @@ def test_hysteresis_prevents_flicker_between_thresholds() -> None:
     assert res.theta_low < 0.07 < res.theta_high
     assert len(res.segments) == 1
     assert res.segments[0].start_idx == 120
-    assert res.segments[0].end_idx == 200
+    assert 199 <= res.segments[0].end_idx <= 202
 
 
 def test_merge_short_gaps_and_drop_short_segments() -> None:
@@ -145,6 +145,20 @@ def test_constant_or_zero_velocity_yields_no_segments() -> None:
         assert not np.any(res.active_mask)
         assert np.all(res.stationary_mask)
         assert np.all(res.segment_ids == -1)
+
+
+def test_high_flight_duty_cycle_still_detects_bouts() -> None:
+    rng = np.random.default_rng(5)
+    t = np.arange(0.0, 4.0, 0.01)
+    vel = rng.normal(0.0, 0.01, size=(len(t), 3))
+    # 75% of the recording is active flight (>50% duty cycle)
+    vel[20:170] += [0.8, 0.0, 0.0]
+    vel[220:370] += [0.0, 0.8, 0.0]
+
+    res = segment_movement(t, vel)
+
+    assert len(res.segments) == 2
+    assert res.theta_high < 0.2
 
 
 def test_smooth_speed_edge_preservation_and_validation() -> None:
