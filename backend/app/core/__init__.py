@@ -5,6 +5,13 @@ from app.core.integrate import (
     compute_speed,
     integrate_velocity,
 )
+from app.core.saccade import (
+    Saccade,
+    SaccadeResult,
+    compute_heading_change_rate,
+    compute_heading_vectors,
+    detect_saccades,
+)
 from app.core.segment import (
     AdaptiveThresholds,
     Segment,
@@ -16,11 +23,16 @@ from app.core.segment import (
 
 __all__ = [
     "AdaptiveThresholds",
+    "Saccade",
+    "SaccadeResult",
     "Segment",
     "SegmentationResult",
     "apply_zero_velocity_update",
     "compute_adaptive_thresholds",
+    "compute_heading_change_rate",
+    "compute_heading_vectors",
     "compute_speed",
+    "detect_saccades",
     "integrate_velocity",
     "segment_movement",
     "smooth_speed",
