@@ -1,24 +1,20 @@
 # FlyDecode3D
 
-Real-time 3D trajectory reconstruction and decoding of fly movement from velocity vectors.
+Real-time 3D trajectory reconstruction and analysis of fly movement from velocity vectors.
 
 Raw velocity samples `(vx, vy, vz)` go in. A live 3D path, detected movement segments (flight bouts, saccades, pauses) and a decoded message come out.
 
-> **Origin:** this project grew out of a 2D mouse-velocity decoding puzzle (`solve.py`, v0). v0 zeroed `velocity_y`, so it only ever produced a 1D path. FlyDecode3D keeps all three axes, replaces the hard-coded threshold with a data-driven one, and streams everything live.
-
 ---
 
-## What is new compared to v0
+## Features
 
-| Area | v0 (mouse puzzle) | FlyDecode3D |
-|---|---|---|
-| Dimensions | `velocity_y = 0`, effectively 1D | Full 3D `(x, y, z)` |
-| Integration | `cumsum()`, assumes `dt = 1` | Trapezoidal integration with real timestamps |
-| Drift | Ignored | Zero-velocity updates at stationary periods |
-| Segmentation | Fixed threshold `0.1` | Adaptive threshold (median + k·MAD) with hysteresis |
-| Decoding | Manual, by eye | Pluggable decoder (rule-based first, ML later) |
-| Visualization | Static matplotlib plots | Live 3D viewer in the browser |
-| Interface | Terminal prompt | REST API + WebSocket stream + web UI |
+- **Full 3D reconstruction** of the path from `(vx, vy, vz)` samples
+- **Accurate integration** using real timestamps (trapezoidal rule) with drift control
+- **Adaptive segmentation** that learns its threshold from the data instead of using a fixed constant
+- **Saccade detection**, the rapid body turns characteristic of fly flight
+- **Pluggable decoder** that turns segments into symbols and then a message
+- **Live streaming** over WebSocket with a real-time 3D viewer in the browser
+- **Synthetic fly simulator** with known ground truth for measurable accuracy
 
 ---
 
@@ -67,26 +63,26 @@ flowchart LR
 4. The **decoder** maps each segment's features to a symbol and assembles the message.
 5. The **stream gateway** replays frames over WebSocket at a configurable speed, so the browser shows the fly moving live.
 
-### Core pipeline (the important part)
+### Core pipeline
 
 **1. Position from velocity (trapezoidal rule)**
 
 $$\mathbf{p}_n = \mathbf{p}_{n-1} + \tfrac{1}{2}\,(\mathbf{v}_n + \mathbf{v}_{n-1})\,\Delta t_n$$
 
-Uses the real `dt` between samples, not a fixed `dt = 1`.
+Uses the real `dt` between samples.
 
 **2. Drift control**
 
-Integrating noisy velocity drifts over time. During stationary periods (speed below the low threshold) the velocity is reset to zero (zero-velocity update), which stops error from accumulating across segments.
+Integrating noisy velocity drifts over time. During stationary phases (speed below the low threshold) the velocity is reset to zero (zero-velocity update), which stops error from accumulating across segments.
 
 **3. Adaptive segmentation**
 
 - Speed: `s = ||v||`, lightly smoothed.
-- Threshold: `θ = median(s) + k · MAD(s)`, instead of a hand-picked constant.
+- Threshold: `θ = median(s) + k · MAD(s)`.
 - Hysteresis: start a segment above `θ_high`, end it below `θ_low`.
 - Cleanup: drop segments shorter than `min_duration`, merge segments separated by gaps shorter than `max_gap`.
 
-**4. Saccade detection (fly specific)**
+**4. Saccade detection**
 
 Flies fly in straight stretches punctuated by rapid body turns (saccades). Heading change rate is computed from the 3D velocity direction, and peaks above a threshold are flagged as saccades.
 
@@ -176,7 +172,6 @@ flydecode3d/
 │   └── lib/useStream.ts         # WebSocket hook
 ├── config/decoder.yaml
 ├── data/sample_fly.csv
-├── legacy/solve.py              # original v0 mouse script
 ├── docker-compose.yml
 └── README.md
 ```
@@ -197,7 +192,7 @@ flydecode3d/
 
 ## Getting started
 
-> These commands are the target setup. They work once the backend and frontend are built.
+> These commands are the target setup. They work once Phase 1 and Phase 2 below are built.
 
 ```bash
 # backend
@@ -223,15 +218,14 @@ docker compose up
 
 ## Roadmap
 
-- [x] v0 mouse velocity script (1D, manual decoding)
-- [ ] Core package: 3D integration, adaptive segmentation, features, tests
-- [ ] Synthetic fly simulator with known ground truth
-- [ ] FastAPI REST and WebSocket streaming
-- [ ] Next.js live 3D viewer with segment timeline
-- [ ] Rule-based decoder with config file
-- [ ] Decoder accuracy report against simulator ground truth
-- [ ] Redis Streams between ingest and processing workers
-- [ ] Deployment, demo GIF, ML decoder
+- [ ] **Phase 1:** Core package: 3D integration, adaptive segmentation, features, tests
+- [ ] **Phase 1:** Synthetic fly simulator with known ground truth
+- [ ] **Phase 2:** FastAPI REST and WebSocket streaming
+- [ ] **Phase 2:** Next.js live 3D viewer with segment timeline
+- [ ] **Phase 3:** Rule-based decoder with config file
+- [ ] **Phase 3:** Decoder accuracy report against simulator ground truth
+- [ ] **Phase 4:** Redis Streams between ingest and processing workers
+- [ ] **Phase 4:** Deployment, demo GIF, ML decoder
 
 ---
 
