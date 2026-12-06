@@ -6,7 +6,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 
-def _validate_velocity(velocity: ArrayLike) -> NDArray[np.float64]:
+def validate_velocity(velocity: ArrayLike) -> NDArray[np.float64]:
     """Validate and convert velocity input to a finite (N, 3) float64 array."""
     v = np.asarray(velocity, dtype=np.float64)
     if v.ndim != 2 or v.shape[1] != 3:
@@ -18,7 +18,7 @@ def _validate_velocity(velocity: ArrayLike) -> NDArray[np.float64]:
     return v
 
 
-def _validate_timestamps(t: ArrayLike) -> NDArray[np.float64]:
+def validate_timestamps(t: ArrayLike) -> NDArray[np.float64]:
     """Validate and convert timestamps to a finite, non-decreasing 1D array."""
     timestamps = np.asarray(t, dtype=np.float64)
     if timestamps.ndim != 1:
@@ -30,6 +30,21 @@ def _validate_timestamps(t: ArrayLike) -> NDArray[np.float64]:
     if timestamps.shape[0] > 1 and np.any(np.diff(timestamps) < 0):
         raise ValueError("t must be monotonically non-decreasing.")
     return timestamps
+
+
+def validate_trajectory_inputs(
+    t: ArrayLike,
+    velocity: ArrayLike,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Validate timestamps and 3D velocity arrays and verify equal sample count."""
+    timestamps = validate_timestamps(t)
+    v = validate_velocity(velocity)
+    if timestamps.shape[0] != v.shape[0]:
+        raise ValueError(
+            f"Length mismatch: t has {timestamps.shape[0]} samples, "
+            f"velocity has {v.shape[0]}."
+        )
+    return timestamps, v
 
 
 def _validate_initial_position(p0: ArrayLike | None) -> NDArray[np.float64]:
@@ -46,7 +61,7 @@ def _validate_initial_position(p0: ArrayLike | None) -> NDArray[np.float64]:
 
 def compute_speed(velocity: ArrayLike) -> NDArray[np.float64]:
     """Compute Euclidean speed ||v|| for each 3D velocity sample."""
-    v = _validate_velocity(velocity)
+    v = validate_velocity(velocity)
     return np.linalg.norm(v, axis=1)
 
 
@@ -62,7 +77,7 @@ def apply_zero_velocity_update(
     segmentation stage) or a non-negative `speed_threshold`. Returns a fresh
     float64 copy without mutating the input array.
     """
-    v = _validate_velocity(velocity)
+    v = validate_velocity(velocity)
 
     if stationary_mask is not None and speed_threshold is not None:
         raise ValueError("Specify either stationary_mask or speed_threshold, not both.")
@@ -104,14 +119,7 @@ def integrate_velocity(
     Optionally suppresses stationary noise drift via zero-velocity updates
     before integrating, controlled by `stationary_mask` or `zupt_threshold`.
     """
-    timestamps = _validate_timestamps(t)
-    v = _validate_velocity(velocity)
-
-    if timestamps.shape[0] != v.shape[0]:
-        raise ValueError(
-            f"Length mismatch: t has {timestamps.shape[0]} samples, "
-            f"velocity has {v.shape[0]}."
-        )
+    timestamps, v = validate_trajectory_inputs(t, velocity)
 
     initial_position = _validate_initial_position(p0)
 
