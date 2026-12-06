@@ -1,0 +1,135 @@
+version: 1
+unknown_symbol: "?"
+
+bins:
+  azimuth:
+    feature: azimuth
+    unit: deg
+    circular: true
+    ranges:
+      E: [-45, 45]
+      N: [45, 135]
+      W: [135, -135]
+      S: [-135, -45]
+  elevation:
+    feature: elevation
+    unit: deg
+    ranges:
+      down: [null, -17.5]
+      level: [-17.5, 17.5]
+      up: [17.5, null]
+  duration:
+    feature: duration
+    ranges:
+      short: [0.0, 0.50]
+      long: [0.50, null]
+  saccade:
+    feature: saccade_count
+    ranges:
+      straight: [0, 1]
+      turn: [1, null]
+
+rules:
+  # short, straight
+  - when: { azimuth: E, elevation: level, duration: short, saccade: straight }
+    symbol: "A"
+  - when: { azimuth: N, elevation: level, duration: short, saccade: straight }
+    symbol: "B"
+  - when: { azimuth: W, elevation: level, duration: short, saccade: straight }
+    symbol: "C"
+  - when: { azimuth: S, elevation: level, duration: short, saccade: straight }
+    symbol: "D"
+  - when: { azimuth: E, elevation: up, duration: short, saccade: straight }
+    symbol: "E"
+  - when: { azimuth: N, elevation: up, duration: short, saccade: straight }
+    symbol: "F"
+  - when: { azimuth: W, elevation: up, duration: short, saccade: straight }
+    symbol: "G"
+  - when: { azimuth: S, elevation: up, duration: short, saccade: straight }
+    symbol: "H"
+  - when: { azimuth: E, elevation: down, duration: short, saccade: straight }
+    symbol: "I"
+  - when: { azimuth: N, elevation: down, duration: short, saccade: straight }
+    symbol: "J"
+  - when: { azimuth: W, elevation: down, duration: short, saccade: straight }
+    symbol: "K"
+  - when: { azimuth: S, elevation: down, duration: short, saccade: straight }
+    symbol: "L"
+
+  # short, turn (saccade)
+  - when: { azimuth: E, elevation: level, duration: short, saccade: turn }
+    symbol: "M"
+  - when: { azimuth: N, elevation: level, duration: short, saccade: turn }
+    symbol: "N"
+  - when: { azimuth: W, elevation: level, duration: short, saccade: turn }
+    symbol: "O"
+  - when: { azimuth: S, elevation: level, duration: short, saccade: turn }
+    symbol: "P"
+  - when: { azimuth: E, elevation: up, duration: short, saccade: turn }
+    symbol: "Q"
+  - when: { azimuth: N, elevation: up, duration: short, saccade: turn }
+    symbol: "R"
+  - when: { azimuth: W, elevation: up, duration: short, saccade: turn }
+    symbol: "S"
+  - when: { azimuth: S, elevation: up, duration: short, saccade: turn }
+    symbol: "T"
+  - when: { azimuth: E, elevation: down, duration: short, saccade: turn }
+    symbol: "U"
+  - when: { azimuth: N, elevation: down, duration: short, saccade: turn }
+    symbol: "V"
+  - when: { azimuth: W, elevation: down, duration: short, saccade: turn }
+    symbol: "W"
+  - when: { azimuth: S, elevation: down, duration: short, saccade: turn }
+    symbol: "X"
+
+  # long, straight
+  - when: { azimuth: E, elevation: level, duration: long, saccade: straight }
+    symbol: "Y"
+  - when: { azimuth: N, elevation: level, duration: long, saccade: straight }
+    symbol: "Z"
+  - when: { azimuth: W, elevation: level, duration: long, saccade: straight }
+    symbol: "0"
+  - when: { azimuth: S, elevation: level, duration: long, saccade: straight }
+    symbol: "1"
+  - when: { azimuth: E, elevation: up, duration: long, saccade: straight }
+    symbol: "2"
+  - when: { azimuth: N, elevation: up, duration: long, saccade: straight }
+    symbol: "3"
+  - when: { azimuth: W, elevation: up, duration: long, saccade: straight }
+    symbol: "4"
+  - when: { azimuth: S, elevation: up, duration: long, saccade: straight }
+    symbol: "5"
+  - when: { azimuth: E, elevation: down, duration: long, saccade: straight }
+    symbol: "6"
+  - when: { azimuth: N, elevation: down, duration: long, saccade: straight }
+    symbol: "7"
+  - when: { azimuth: W, elevation: down, duration: long, saccade: straight }
+    symbol: "8"
+  - when: { azimuth: S, elevation: down, duration: long, saccade: straight }
+    symbol: "9"
+
+  # long, turn (saccade)
+  - when: { azimuth: E, elevation: level, duration: long, saccade: turn }
+    symbol: " "
+  - when: { azimuth: N, elevation: level, duration: long, saccade: turn }
+    symbol: "."
+  - when: { azimuth: W, elevation: level, duration: long, saccade: turn }
+    symbol: ","
+  - when: { azimuth: S, elevation: level, duration: long, saccade: turn }
+    symbol: "-"
+  - when: { azimuth: E, elevation: up, duration: long, saccade: turn }
+    symbol: "_"
+  - when: { azimuth: N, elevation: up, duration: long, saccade: turn }
+    symbol: ":"
+  - when: { azimuth: W, elevation: up, duration: long, saccade: turn }
+    symbol: ";"
+  - when: { azimuth: S, elevation: up, duration: long, saccade: turn }
+    symbol: "!"
+  - when: { azimuth: E, elevation: down, duration: long, saccade: turn }
+    symbol: "?"
+  - when: { azimuth: N, elevation: down, duration: long, saccade: turn }
+    symbol: "/"
+  - when: { azimuth: W, elevation: down, duration: long, saccade: turn }
+    symbol: "+"
+  - when: { azimuth: S, elevation: down, duration: long, saccade: turn }
+    symbol: "*"
