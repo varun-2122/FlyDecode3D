@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flydecode3d-backend"
+version = "0.1.0"
+description = "Real-time 3D trajectory reconstruction and decoding of fly movement from velocity vectors."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "pydantic>=2.7",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
+    "scipy>=1.13",
+    "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
