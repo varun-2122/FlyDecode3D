@@ -192,7 +192,7 @@ flydecode3d/
 
 ## Getting started
 
-> These commands are the target setup. They work once Phase 1 and Phase 2 below are built.
+> These commands are the target setup. They work once the backend and frontend are built.
 
 ```bash
 # backend
@@ -213,19 +213,6 @@ Or with Docker:
 ```bash
 docker compose up
 ```
-
----
-
-## Roadmap
-
-- [ ] **Phase 1:** Core package: 3D integration, adaptive segmentation, features, tests
-- [ ] **Phase 1:** Synthetic fly simulator with known ground truth
-- [ ] **Phase 2:** FastAPI REST and WebSocket streaming
-- [ ] **Phase 2:** Next.js live 3D viewer with segment timeline
-- [ ] **Phase 3:** Rule-based decoder with config file
-- [ ] **Phase 3:** Decoder accuracy report against simulator ground truth
-- [ ] **Phase 4:** Redis Streams between ingest and processing workers
-- [ ] **Phase 4:** Deployment, demo GIF, ML decoder
 
 ---
 
